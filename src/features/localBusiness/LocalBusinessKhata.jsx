@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { formatINR } from "../../data/mockData";
+import { usePlatformFeatures } from "../../lib/platform";
 import { balanceOf, countsInBalance, createEntry, loadCustomerKhata, loadShopKhata, needsMyAction, reminderMessage, setStatus, signedAmount, waLink } from "../khata/khataApi";
 
 // Simple Khata for Local Business — uses the app's existing Khata tables (khata_entries / khata_links) so everything stays in one hisaab.
@@ -9,7 +10,7 @@ const kindText = (e) => (e.kind === "sale" ? "Kharid (paid)" : e.kind === "udhar
 const pend = { pending: "⏳ confirm baaki", disputed: "⚠️ dispute" };
 
 // ---- Shopkeeper: quick udhar / jama + who owes how much -------------------------------------------------
-export function LbKhataCard({ shop, products = [] }) {
+function LbKhataCardInner({ shop, products = [] }) {
   const [people, setPeople] = useState(null);
   const [open, setOpen] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -68,7 +69,7 @@ export function LbKhataCard({ shop, products = [] }) {
 }
 
 // ---- Customer: my balance with this shop (confirm / dispute shop entries) ----------------------------
-export function LbMyKhata({ shop, user }) {
+function LbMyKhataInner({ shop, user }) {
   const [rows, setRows] = useState(null);
   const [busy, setBusy] = useState("");
   const load = async () => { try { setRows((await loadCustomerKhata(user.id)).filter((r) => r.shop_id === shop.id)); } catch { setRows([]); } };
@@ -85,3 +86,7 @@ export function LbMyKhata({ shop, user }) {
     </div>)}</div>
   </div>;
 }
+
+export function LbKhataCard(props) { const { isOn } = usePlatformFeatures(); return isOn("lb_khata") ? <LbKhataCardInner {...props} /> : null; }
+
+export function LbMyKhata(props) { const { isOn } = usePlatformFeatures(); return isOn("lb_khata") ? <LbMyKhataInner {...props} /> : null; }
