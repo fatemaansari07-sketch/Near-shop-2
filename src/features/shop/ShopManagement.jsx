@@ -30,18 +30,18 @@ import { LocalBusinessManager } from "../localBusiness/LocalBusinessMenu";
 import { Search, MapPin, ScanLine, Flame, Megaphone, Trophy, HomeIcon, User, Plus, Store, Phone, MessageCircle, Navigation, Star, TrendingUp, Gavel, Gift, UsersIcon, ShieldCheck, X, ChevronRight, Check, Ban, Unlock, Zap, Calendar, Award, Share2, ArrowLeft, Camera, IndianRupee, BarChart3, PieIcon, Package, Clock, Send, Lock, Trash2, Printer, Receipt, ShoppingCart, History, Key, Database, Download, LogOut, Minus, Mic, Wifi, Bell, Timer, CircleDollarSign, BadgePercent } from "../../shared/icons";
 
 const MENU = [
-  { key: "producttools", group: "quick", icon: "🧩", label: "Product Menu & Alerts", perm: "inventory", excludeCategory: "Local Business" },
+  { key: "producttools", feature: "tool_producttools", group: "quick", icon: "🧩", label: "Product Menu & Alerts", perm: "inventory", excludeCategory: "Local Business" },
   { key: "add", group: "quick", icon: "➕", label: "Product Add Karo", perm: "inventory" },
-  { key: "localmenu", group: "quick", icon: "🍽️", label: "Quick Menu / Local Business", perm: "inventory", onlyCategory: "Local Business" },
-  { key: "import", group: "quick", icon: "🖥️", label: "PC / Existing Software Import", perm: "inventory" },
+  { key: "localmenu", feature: "tool_localmenu", group: "quick", icon: "🍽️", label: "Quick Menu / Local Business", perm: "inventory", onlyCategory: "Local Business" },
+  { key: "import", feature: "tool_import", group: "quick", icon: "🖥️", label: "PC / Existing Software Import", perm: "inventory" },
   { key: "manage", group: "manage", icon: "📦", label: "Manage Products", perm: "inventory" },
-  { key: "delivery", group: "manage", icon: "🏠", label: "Home Delivery", owner: true },
-  { key: "privacy", group: "manage", icon: "🔒", label: "Product Visibility / Privacy", owner: true },
+  { key: "delivery", feature: "tool_delivery", group: "manage", icon: "🏠", label: "Home Delivery", owner: true },
+  { key: "privacy", feature: "tool_privacy", group: "manage", icon: "🔒", label: "Product Visibility / Privacy", owner: true },
   { key: "promote", group: "manage", icon: "⚡", label: "Promote — Customer Attention", owner: true, feature: "promo" },
-  { key: "pro", group: "manage", icon: "🏅", label: "NearShop Pro Shop", owner: true, note: "Promote panel me" },
+  { key: "pro", feature: "tool_pro", group: "manage", icon: "🏅", label: "NearShop Pro Shop", owner: true, note: "Promote panel me" },
   { key: "demand", group: "manage", icon: "🎯", label: "Demand Alert", owner: true, feature: "demand_alert" },
   { key: "competitor", group: "manage", icon: "📊", label: "Competitor Price Insight", owner: true, feature: "competitor_price_insight" },
-  { key: "khata", group: "manage", icon: "📒", label: "Udhar Khata Settings", owner: true, note: "Khata screen" },
+  { key: "khata", feature: "khata", group: "manage", icon: "📒", label: "Udhar Khata Settings", owner: true, note: "Khata screen" },
   { key: "settings", group: "manage", icon: "⚙️", label: "Shop Settings", owner: true },
 ];
 const PROMO_KEYS = ["shop_boost","product_boost","discount","flash","nearby_first","top_shop","announcement","new_stock","coupon","reward_wheel"];
