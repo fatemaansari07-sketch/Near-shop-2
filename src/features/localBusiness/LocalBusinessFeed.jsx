@@ -3,13 +3,14 @@ import { supabase } from "../../supabaseClient";
 import { formatINR } from "../../data/mockData";
 import { uploadProductImage } from "../../lib/uploadImage";
 import ShopFollowButton from "../discover/ShopFollowButton";
+import { usePlatformFeatures } from "../../lib/platform";
 
 // Follow & Feed for Local Business: customers follow the shop (special / restock / offer alerts), shopkeeper posts updates to the Feed, products are shareable.
 export const lbProductLink = (shop, p) => `${window.location.origin}/?shop=${encodeURIComponent(shop.id)}${p ? `&product=${encodeURIComponent(p.id)}` : ""}`;
 const menuOf = (p) => p?.categoryData?.localBusiness || p?.category_data?.localBusiness || {};
 const fromPrice = (p) => { const v = menuOf(p).variants; const nums = (Array.isArray(v) && v.length ? v.map((x) => Number(x.price)) : [Number(p.price)]).filter((n) => Number.isFinite(n) && n > 0); return nums.length ? Math.min(...nums) : 0; };
 
-export function LbFollowBar({ shop, user }) {
+function LbFollowBarInner({ shop, user }) {
   if (!user?.id || !shop?.id || shop.owner_id === user.id) return null;
   return <div className="rounded-2xl bg-violet-50 border border-violet-100 p-3 flex items-center gap-3" data-testid="follow-bar">
     <div className="flex-1 min-w-0"><div className="text-xs font-extrabold text-violet-900">🔔 {shop.name} ko follow karo</div><div className="text-[10px] text-violet-700">Aaj ka Special, offers aur item wapas aane ka alert milega.</div></div>
@@ -17,7 +18,7 @@ export function LbFollowBar({ shop, user }) {
   </div>;
 }
 
-export function LbShareButton({ shop, product, className = "" }) {
+function LbShareButtonInner({ shop, product, className = "" }) {
   const [done, setDone] = useState("");
   const share = async () => {
     const url = lbProductLink(shop, product); const text = `${product.name} — ${shop.name || "NearShop"}${shop.hideProductPrices || !fromPrice(product) ? "" : ` (${formatINR(fromPrice(product))} se)`}`;
@@ -28,7 +29,7 @@ export function LbShareButton({ shop, product, className = "" }) {
 }
 
 // Shopkeeper: quick post to the Feed (shows to followers; product card opens the item)
-export function LbFeedComposer({ shop, products = [] }) {
+function LbFeedComposerInner({ shop, products = [] }) {
   const [followers, setFollowers] = useState(null);
   const [kind, setKind] = useState("special");
   const [pid, setPid] = useState("");
@@ -68,7 +69,7 @@ export function LbFeedComposer({ shop, products = [] }) {
 
 const REASONS = [["fake_listing", "Nakli / fake listing"], ["wrong_price", "Galat price"], ["spam", "Spam"], ["abusive", "Gandi / galat baat"], ["closed", "Dukaan band hai"], ["other", "Kuch aur"]];
 // Customer: report a listing or the whole shop (admin reviews it)
-export function LbReportButton({ shop, product, user }) {
+function LbReportButtonInner({ shop, product, user }) {
   const [open, setOpen] = useState(false); const [reason, setReason] = useState("fake_listing"); const [note, setNote] = useState(""); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   if (!user?.id || !shop?.id || shop.owner_id === user.id) return null;
   const send = async () => {
@@ -90,3 +91,11 @@ export function LbReportButton({ shop, product, user }) {
     </div></div>}
   </>;
 }
+
+export function LbFollowBar(props) { const { isOn } = usePlatformFeatures(); return isOn("lb_follow_feed") ? <LbFollowBarInner {...props} /> : null; }
+
+export function LbShareButton(props) { const { isOn } = usePlatformFeatures(); return isOn("lb_follow_feed") ? <LbShareButtonInner {...props} /> : null; }
+
+export function LbFeedComposer(props) { const { isOn } = usePlatformFeatures(); return isOn("lb_follow_feed") ? <LbFeedComposerInner {...props} /> : null; }
+
+export function LbReportButton(props) { const { isOn } = usePlatformFeatures(); return isOn("report") ? <LbReportButtonInner {...props} /> : null; }
