@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabaseClient";
 import { formatINR, genId } from "../../data/mockData";
 import { LbKhataCard, LbMyKhata } from "./LocalBusinessKhata";
+import { usePlatformFeatures } from "../../lib/platform";
 import { LbFeedComposer, LbFollowBar, LbReportButton, LbShareButton } from "./LocalBusinessFeed";
 
 const makeVariant = (label = "Regular", price = "") => ({ id: genId("v"), label, price: String(price), available: true });
@@ -24,6 +25,7 @@ const variantsOf = (p) => {
 };
 
 export function LocalBusinessManager({ shop, onAddProduct, onUpdateProduct, showLocalExtras = true }) {
+  const { isOn } = usePlatformFeatures();
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [variants, setVariants] = useState([makeVariant()]);
@@ -190,9 +192,9 @@ export function LocalBusinessManager({ shop, onAddProduct, onUpdateProduct, show
     </div>
 
     <div className="bg-white border rounded-2xl p-4">
-      <div className="flex items-center justify-between gap-2"><div className="font-extrabold">Manage Menu <span className="text-xs text-gray-400">({products.length})</span></div><button disabled={busy || !products.length} onClick={()=>{ setSelectMode(m=>!m); setSel(new Set()); }} data-testid="bulk-toggle" className={`text-[10px] font-bold rounded-lg px-3 py-2 ${selectMode?"bg-violet-600 text-white":"bg-violet-50 text-violet-700"}`}>{selectMode?"Done":"☑ Bulk select"}</button></div>
+      <div className="flex items-center justify-between gap-2"><div className="font-extrabold">Manage Menu <span className="text-xs text-gray-400">({products.length})</span></div>{isOn("lb_bulk") && <button disabled={busy || !products.length} onClick={()=>{ setSelectMode(m=>!m); setSel(new Set()); }} data-testid="bulk-toggle" className={`text-[10px] font-bold rounded-lg px-3 py-2 ${selectMode?"bg-violet-600 text-white":"bg-violet-50 text-violet-700"}`}>{selectMode?"Done":"☑ Bulk select"}</button>}</div>
       <div className="text-xs text-gray-500 mt-1">Availability har price option ke liye alag control karein, ya "Bulk select" se kai items ek saath update karein.</div>
-      {selectMode && <div className="sticky top-0 z-10 mt-2 rounded-xl bg-violet-50 border border-violet-100 p-2 space-y-2" data-testid="bulk-bar">
+      {selectMode && isOn("lb_bulk") && <div className="sticky top-0 z-10 mt-2 rounded-xl bg-violet-50 border border-violet-100 p-2 space-y-2" data-testid="bulk-bar">
         <div className="flex items-center gap-2 text-[11px] font-bold text-violet-800"><span className="flex-1">{sel.size} chune gaye</span><button onClick={()=>setSel(new Set(products.map(p=>p.id)))} className="underline">Sab ({products.length})</button><button onClick={()=>setSel(new Set())} className="underline">Hatao</button></div>
         <div className="grid grid-cols-2 gap-1.5"><button disabled={busy||!sel.size} onClick={()=>bulk({available:true},"saare options Available")} data-testid="bulk-on" className="rounded-lg bg-emerald-600 text-white text-[10px] font-bold py-2 disabled:opacity-50">✅ Available</button><button disabled={busy||!sel.size} onClick={()=>bulk({available:false},"saare options Unavailable")} data-testid="bulk-off" className="rounded-lg bg-gray-700 text-white text-[10px] font-bold py-2 disabled:opacity-50">⛔ Unavailable</button><button disabled={busy||!sel.size} onClick={()=>bulk({special:true},"Today's Special lagao")} data-testid="bulk-special" className="rounded-lg bg-amber-500 text-white text-[10px] font-bold py-2 disabled:opacity-50">★ Today's Special</button><button disabled={busy||!sel.size} onClick={()=>bulk({special:false},"Special hatao")} className="rounded-lg bg-gray-200 text-gray-700 text-[10px] font-bold py-2 disabled:opacity-50">☆ Special hatao</button></div></div>}
       {products.map(p => {
@@ -209,13 +211,13 @@ export function LocalBusinessManager({ shop, onAddProduct, onUpdateProduct, show
             <div className="flex-1 text-xs"><div className="font-semibold">{v.label}</div><div className="text-gray-500">{formatINR(Number(v.price)||0)}</div></div>
             <button onClick={()=>saveProductMeta(p,{...meta,variants:rows.map(x=>x.id===v.id?{...x,available:!x.available}:x)})} className={`px-3 py-1.5 rounded-full text-[10px] font-bold ${v.available?"bg-emerald-100 text-emerald-700":"bg-gray-100 text-gray-500"}`}>{v.available?"Available":"Unavailable"}</button>
           </div>)}
-          <div className="flex justify-end gap-2 mt-1"><button onClick={()=>saveProductMeta(p,{...meta,featured:!meta.featured})} className={`text-[10px] font-bold px-3 py-1.5 rounded-lg ${meta.featured?"bg-violet-100 text-violet-700":"bg-gray-100 text-gray-500"}`}>{meta.featured?"✓ Featured":"☆ Feature karo"}</button><button onClick={()=>{ const on = !isSpecial(p); const m = { ...meta, special: on }; if (on) m.specialOn = todayStr(); else delete m.specialOn; saveProductMeta(p, m); }} className={`text-[10px] font-bold px-3 py-1.5 rounded-lg ${isSpecial(p)?"bg-amber-100 text-amber-700":"bg-gray-100 text-gray-500"}`}>{isSpecial(p)?"★ Aaj ka Special ON":"☆ Aaj ka Special lagao"}</button></div>
+          <div className="flex justify-end gap-2 mt-1"><button onClick={()=>saveProductMeta(p,{...meta,featured:!meta.featured})} className={`text-[10px] font-bold px-3 py-1.5 rounded-lg ${meta.featured?"bg-violet-100 text-violet-700":"bg-gray-100 text-gray-500"}`}>{meta.featured?"✓ Featured":"☆ Feature karo"}</button>{isOn("lb_special") && <button onClick={()=>{ const on = !isSpecial(p); const m = { ...meta, special: on }; if (on) m.specialOn = todayStr(); else delete m.specialOn; saveProductMeta(p, m); }} className={`text-[10px] font-bold px-3 py-1.5 rounded-lg ${isSpecial(p)?"bg-amber-100 text-amber-700":"bg-gray-100 text-gray-500"}`}>{isSpecial(p)?"★ Aaj ka Special ON":"☆ Aaj ka Special lagao"}</button>}</div>
         </div>;
       })}
       {products.length===0 && <div className="text-xs text-gray-400 py-5 text-center">Abhi menu khaali hai. Pehla item add karein.</div>}{products.length>0 && visibleProducts.length===0 && <div className="text-xs text-gray-400 py-5 text-center">Is naam se koi item nahi mila.</div>}
     </div>
 
-    <div className="bg-white border rounded-2xl p-4">
+    <div className={`bg-white border rounded-2xl p-4 ${isOn("lb_notify") ? "" : "hidden"}`}>
       <div className="font-extrabold">Customer Notify Me Requests</div>
       <div className="text-xs text-gray-500 mt-1">Customer unavailable option par request bhej sakta hai. Yahan se response dein.</div>
       {openGroups.map(rows => {
@@ -237,6 +239,7 @@ export function LocalBusinessManager({ shop, onAddProduct, onUpdateProduct, show
 }
 
 export function LocalBusinessCatalog({ shop, products, user, view = "list" }) {
+  const { isOn } = usePlatformFeatures();
   const [statuses, setStatuses] = useState({});
   const [reqIds, setReqIds] = useState({});
   const [busy, setBusy] = useState("");
@@ -273,13 +276,13 @@ export function LocalBusinessCatalog({ shop, products, user, view = "list" }) {
     <LbFollowBar shop={shop} user={user} />
     <LbMyKhata shop={shop} user={user} />
     {categories.length>1 && <div className="flex gap-2 overflow-x-auto pb-1">{categories.map(c=><button key={c} onClick={()=>setCategory(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-bold ${category===c?"bg-violet-600 text-white":"bg-white border text-gray-600"}`}>{c}</button>)}</div>}
-    {visible.filter(isSpecial).length>0 && <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 p-3" data-testid="specials"><div className="font-extrabold text-sm text-amber-800">⭐ Aaj ka Special</div>
+    {isOn("lb_special") && visible.filter(isSpecial).length>0 && <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 p-3" data-testid="specials"><div className="font-extrabold text-sm text-amber-800">⭐ Aaj ka Special</div>
       <div className="flex gap-3 overflow-x-auto mt-2 pb-1">{visible.filter(isSpecial).map(p=>{ const vs=variantsOf(p); const from=Math.min(...vs.map(v=>Number(v.price)||0)); const firstAvail=vs.find(v=>v.available)||vs[0];
         return <div key={p.id} className="shrink-0 w-40 rounded-2xl bg-white border border-amber-100 overflow-hidden shadow-sm">
           <div className="h-24 bg-amber-100">{p.imageUrl ? <img src={p.imageUrl} alt="" className="w-full h-full object-cover"/> : <div className="w-full h-full flex items-center justify-center text-3xl">🍽️</div>}</div>
           <div className="p-2"><div className="font-extrabold text-xs line-clamp-1">{p.name}</div><div className="text-[11px] font-bold text-violet-700">{shop.hideProductPrices ? "Contact for price" : `${formatINR(from)}${vs.length>1?" se":""}`}</div>
             {!vs.some(v=>v.available) && <div className="text-[9px] font-bold text-rose-600">Abhi unavailable</div>}
-            {waNo(shop) && <a href={waLink(shop,p,firstAvail)} target="_blank" rel="noopener noreferrer" className="mt-1 block text-center rounded-lg bg-emerald-600 text-white text-[10px] font-bold py-1.5">💬 WhatsApp</a>}</div></div>; })}</div></div>}
+            {isOn("lb_contact") && waNo(shop) && <a href={waLink(shop,p,firstAvail)} target="_blank" rel="noopener noreferrer" className="mt-1 block text-center rounded-lg bg-emerald-600 text-white text-[10px] font-bold py-1.5">💬 WhatsApp</a>}</div></div>; })}</div></div>}
     {visible.filter(p=>getMenu(p).featured).length>0 && <div className="rounded-2xl bg-violet-50 border border-violet-100 p-3" data-testid="featured-products"><div className="font-extrabold text-sm text-violet-800">✦ Featured Products</div><div className="flex gap-3 overflow-x-auto mt-2 pb-1">{visible.filter(p=>getMenu(p).featured).slice(0,8).map(p=><div key={`featured-${p.id}`} className="shrink-0 w-36 rounded-xl bg-white border border-violet-100 p-2"><div className="h-20 rounded-lg bg-violet-50 overflow-hidden">{p.imageUrl?<img src={p.imageUrl} alt="" className="w-full h-full object-cover"/>:<div className="w-full h-full flex items-center justify-center">✦</div>}</div><div className="font-bold text-xs mt-1 line-clamp-1">{p.name}</div><div className="text-[10px] font-bold text-violet-700">{shop.hideProductPrices?"Contact for price":formatINR(Number(p.price)||0)}</div></div>)}</div></div>}
     <div className={view==="grid" ? "grid grid-cols-2 sm:grid-cols-3 gap-2" : "space-y-3"}>
     {visible.map(p => <div key={p.id} className={`bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm ${view==="grid"?"min-w-0":""}`}>
@@ -293,13 +296,13 @@ export function LocalBusinessCatalog({ shop, products, user, view = "list" }) {
           const key=`${p.id}:${v.id}`, status=statuses[key];
           return <div key={v.id} className={`flex items-center gap-2 border rounded-xl p-2 ${view==="grid"?"flex-wrap":""}`}>
             <div className="flex-1 min-w-0"><div className="text-xs font-bold">{v.label}</div><div className="text-sm font-extrabold text-violet-700">{shop.hideProductPrices ? "Contact for price" : formatINR(Number(v.price)||0)}</div></div>
-            {v.available ? <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 rounded-full px-2 py-1">Available</span> : <div className="text-right"><span className="text-[10px] font-bold text-rose-600">Unavailable</span>{status==="requested" ? <div className="mt-1"><div className="text-[10px] font-bold text-emerald-700">✓ Request bhej di — available hote hi batayenge</div><button disabled={busy===key} onClick={()=>cancelReq(p,v)} data-testid="cancel-request" className="text-[10px] font-bold text-rose-600 underline">Cancel karo</button></div> : <button disabled={busy===key || status==="unavailable"} onClick={()=>notify(p,v)} data-testid="notify-me" className="block mt-1 text-[10px] font-bold text-violet-700 disabled:text-gray-400">{status==="unavailable"?"Dukaan ne abhi mana kiya":status==="available"?"🔔 Notify Me (dobara)":"🔔 Notify Me"}</button>}</div>}
+            {v.available ? <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 rounded-full px-2 py-1">Available</span> : <div className="text-right"><span className="text-[10px] font-bold text-rose-600">Unavailable</span>{!isOn("lb_notify") ? null : status==="requested" ? <div className="mt-1"><div className="text-[10px] font-bold text-emerald-700">✓ Request bhej di — available hote hi batayenge</div><button disabled={busy===key} onClick={()=>cancelReq(p,v)} data-testid="cancel-request" className="text-[10px] font-bold text-rose-600 underline">Cancel karo</button></div> : <button disabled={busy===key || status==="unavailable"} onClick={()=>notify(p,v)} data-testid="notify-me" className="block mt-1 text-[10px] font-bold text-violet-700 disabled:text-gray-400">{status==="unavailable"?"Dukaan ne abhi mana kiya":status==="available"?"🔔 Notify Me (dobara)":"🔔 Notify Me"}</button>}</div>}
             {status==="available" && <span className="text-[9px] text-emerald-700">Restocked</span>}
           </div>;
         })}
         <div className="flex gap-2 pt-1" data-testid="contact-row">
-          {callNo(shop) && <a href={`tel:+${callNo(shop).length===10?"91"+callNo(shop):callNo(shop)}`} data-testid="call-btn" className="flex-1 text-center rounded-xl border border-violet-200 text-violet-700 text-[11px] font-bold py-2">📞 Call</a>}
-          {waNo(shop) && <a href={waLink(shop,p,variantsOf(p).find(v=>v.available)||variantsOf(p)[0])} target="_blank" rel="noopener noreferrer" data-testid="wa-btn" className="flex-1 text-center rounded-xl bg-emerald-600 text-white text-[11px] font-bold py-2">💬 WhatsApp</a>}
+          {isOn("lb_contact") && callNo(shop) && <a href={`tel:+${callNo(shop).length===10?"91"+callNo(shop):callNo(shop)}`} data-testid="call-btn" className="flex-1 text-center rounded-xl border border-violet-200 text-violet-700 text-[11px] font-bold py-2">📞 Call</a>}
+          {isOn("lb_contact") && waNo(shop) && <a href={waLink(shop,p,variantsOf(p).find(v=>v.available)||variantsOf(p)[0])} target="_blank" rel="noopener noreferrer" data-testid="wa-btn" className="flex-1 text-center rounded-xl bg-emerald-600 text-white text-[11px] font-bold py-2">💬 WhatsApp</a>}
           <LbShareButton shop={shop} product={p} className="flex-1 text-center rounded-xl border border-gray-200 text-gray-600 text-[11px] font-bold py-2" />
         </div>
         <div className="text-right"><LbReportButton shop={shop} product={p} user={user} /></div>
