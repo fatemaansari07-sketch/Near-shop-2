@@ -4,6 +4,7 @@ import { formatINR, formatKm, distanceKm, daysToExpiry } from "../../data/mockDa
 import { UNIT_STOCK_LABELS, UNIT_SHORT_LABELS } from "../../lib/productUnits";
 import { displayPackStock } from "../../lib/inventory";
 import { supabase } from "../../supabaseClient";
+import { usePlatformFeatures } from "../../lib/platform";
 import { isPromotionActive } from "../promotions/promotionService";
 import OrderSheet from "../orders/OrderSheet";
 import { LbReportButton } from "../localBusiness/LocalBusinessFeed";
@@ -96,6 +97,7 @@ function ZoomViewer({ images, start = 0, onClose }) {
 
 /* ---------- main screen ---------- */
 export default function ProductDetail({ product: p, shop, user, userCoords, onClose }) {
+  const { isOn } = usePlatformFeatures();
   const d = p.categoryData || {};
   const cat = shop?.category;
   const cfg = CAT[cat] || { emoji: "🛍️", name: cat || "Product", rows: [["Brand", "brand"]] };
@@ -270,9 +272,9 @@ export default function ProductDetail({ product: p, shop, user, userCoords, onCl
     {/* fixed action bar */}
     <div className="fixed bottom-0 left-0 right-0 bg-white border-t">
       <div className="max-w-md mx-auto flex gap-2 p-3">
-        {!out && !isNamedVariant && !shop?.hideProductPrices && <button onClick={() => { if (!user?.id) { alert("Order ke liye login zaroori hai."); return; } setOrderOpen(true); }} className="px-4 bg-emerald-600 text-white font-bold rounded-xl text-xs">Order</button>}
+        {!out && !isNamedVariant && !shop?.hideProductPrices && isOn("order_online") && <button onClick={() => { if (!user?.id) { alert("Order ke liye login zaroori hai."); return; } setOrderOpen(true); }} className="px-4 bg-emerald-600 text-white font-bold rounded-xl text-xs">Order</button>}
         {offerActive && <button disabled={interestBusy || interestDone} onClick={markInterested} className="px-3 bg-amber-500 disabled:opacity-60 text-white font-bold rounded-xl text-xs">{interestBusy ? "Sending…" : interestDone ? "✓ Interested" : "I'm Interested"}</button>}
-        {out && <button disabled={notifyBusy} onClick={notifyDone ? cancelRestock : requestRestock} className="px-3 bg-violet-600 disabled:opacity-60 text-white font-bold rounded-xl text-xs">{notifyBusy ? "Please wait…" : notifyDone ? "✕ Cancel request" : "🔔 Notify Me"}</button>}
+        {out && isOn("lb_notify") && <button disabled={notifyBusy} onClick={notifyDone ? cancelRestock : requestRestock} className="px-3 bg-violet-600 disabled:opacity-60 text-white font-bold rounded-xl text-xs">{notifyBusy ? "Please wait…" : notifyDone ? "✕ Cancel request" : "🔔 Notify Me"}</button>}
         <a href={wholesaleStockInsufficient ? "#" : `https://wa.me/91${shop?.phone}?text=${encodeURIComponent(msg())}`} onClick={e=>{if(wholesaleStockInsufficient){e.preventDefault();alert("Wholesale minimum quantity ke liye stock available nahi hai.");}}} target="_blank" rel="noreferrer" className={`flex-1 ${wholesaleStockInsufficient ? "bg-gray-400" : "bg-emerald-600"} text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm`}><MessageCircle size={17}/> {wholesaleStockInsufficient ? "MOQ stock not enough" : (out || isNamedVariant) ? "WhatsApp pe poochho" : "WhatsApp pe order"}</a>
         <a href={`tel:${shop?.phone}`} className="px-4 border rounded-xl flex items-center justify-center text-gray-700"><Phone size={18}/></a>
         {shop?.lat != null && <a href={`https://maps.google.com/?q=${shop.lat},${shop.lng}`} target="_blank" rel="noreferrer" className="px-4 border rounded-xl flex items-center justify-center text-gray-700"><Navigation size={18}/></a>}
