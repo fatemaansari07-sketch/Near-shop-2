@@ -524,7 +524,7 @@ function AppInner() {
   const ownerAlerts = ownerBidAlerts(bids, shops.filter((s) => s.owner_id === user?.id), ownerSeen).count;
   const bidBadge = customerNewOffers(bids, user?.id, custSeen);
   const pendingProductCount = shops.filter((s) => s.owner_id === user?.id).reduce((n, s) => n + (s.products || []).filter((p) => p.categoryData?.pending).length, 0);
-  const SCREEN_FEATURE = { deals: "tab_deals", feed: "tab_feed", services: "tab_services", bid: "tab_bid", needIt: "tab_needit", studio: "tab_studio", emergency: "tab_emergency", khata: "khata", leaderboard: "tab_leaderboard", priceCheck: "price_check" };
+  const SCREEN_FEATURE = { deals: "tab_deals", feed: "tab_feed", services: "tab_services", bid: "tab_bid", needIt: "tab_needit", studio: "tab_studio", emergency: "tab_emergency", khata: "khata", leaderboard: "tab_leaderboard", priceCheck: "price_check", advertiser: "advertiser_portal" };
   const tabs = [
     { key: "discover", label: "Discover", icon: Search },
     { key: "deals", label: "Deals", icon: Flame, badge: dealFeed.filter((i) => !dealSeen.includes(i.id)).length },
