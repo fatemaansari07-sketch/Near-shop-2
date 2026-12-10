@@ -42,10 +42,10 @@ export function ProfileTab({ user, onCheckIn, onOpenLeaderboard, onOpenAddShop, 
           <div className="flex items-center gap-3"><Store size={18} className="text-violet-600" /><span className="font-semibold text-sm">{hasShop ? "My Shop" : "Add Your Shop"}</span></div>
           <ChevronRight size={16} className="text-gray-300" />
         </button>
-        <button onClick={onOpenAdvertiser} className="w-full bg-gradient-to-r from-violet-50 to-indigo-50 rounded-2xl p-4 flex items-center justify-between border border-violet-100">
+        {isOn("advertiser_portal") && <button onClick={onOpenAdvertiser} className="w-full bg-gradient-to-r from-violet-50 to-indigo-50 rounded-2xl p-4 flex items-center justify-between border border-violet-100">
           <div className="flex items-center gap-3"><Megaphone size={18} className="text-violet-600" /><div className="text-left"><div className="font-semibold text-sm text-slate-800">Advertise on NearShop</div><div className="text-[10px] text-slate-500">Brand ads · Campaigns · Reports</div></div></div>
           <ChevronRight size={16} className="text-violet-400" />
-        </button>
+        </button>}
         {isOn("orders") && <button onClick={() => setShowOrders(true)} className="w-full bg-white rounded-2xl p-4 flex items-center justify-between border border-gray-100">
           <div className="flex items-center gap-3"><span className="text-lg leading-none">📦</span><span className="font-semibold text-sm">Mere Orders</span></div>
           <ChevronRight size={16} className="text-gray-300" />
