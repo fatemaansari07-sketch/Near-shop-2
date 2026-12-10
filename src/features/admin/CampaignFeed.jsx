@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "../../supabaseClient";
+import { usePlatformFeatures } from "../../lib/platform";
 import { pushSupported, pushPermission, enablePush } from "../../lib/push";
 
 // Campaign audience is filtered by live_admin_campaigns() on the server.
@@ -30,7 +31,7 @@ const safeUrl = value => {
   try { const u = new URL(value); return u.protocol === "https:" ? u.href : ""; } catch { return ""; }
 };
 
-export default function CampaignFeed({ className = "", limit = 5, compact = false }) {
+function CampaignFeedInner({ className = "", limit = 5, compact = false }) {
   const [rows, setRows] = useState([]);
   const [gone, setGone] = useState(getDismissed);
   const seen = useRef(new Set());
@@ -108,3 +109,5 @@ export default function CampaignFeed({ className = "", limit = 5, compact = fals
     })}
   </section>;
 }
+
+export default function CampaignFeed(props) { const { isOn } = usePlatformFeatures(); return isOn("ads_show") ? <CampaignFeedInner {...props} /> : null; }
