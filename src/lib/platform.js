@@ -21,7 +21,7 @@ export const FEATURE_GROUPS = [
   { title: "🧩 Baaki Features (chhote bade)", items: [
     ["home_strips", "Home ki Top strips (deals/ads)"], ["price_alert", "Price Alert"], ["daily_reward", "Daily Reward"], ["checkin", "Daily Check-in / Streak"],
     ["tab_leaderboard", "Leaderboard"], ["price_check", "Price Check / Compare"], ["follow", "Shop Follow button"], ["reviews", "Reviews (dukaan par)"],
-    ["claim_shop", "Claim Shop"], ["broadcast_view", "Broadcast cards (customer)"], ["deal_notify", "Deal notification"], ["ads_show", "Ads (sab jagah)"],
+    ["claim_shop", "Claim Shop"], ["broadcast_view", "Broadcast cards (customer)"], ["deal_notify", "Deal notification"], ["ads_show", "Ads dikhana (sab jagah)"], ["advertiser_portal", "Advertiser Portal (users ads laga sakein)"],
     ["orders", "Orders (customer + shopkeeper)"], ["studio_share", "Studio Share / Post"] ] },
   { title: "👥 Shopkeeper ke baaki Tools", items: [
     ["tool_dealinterest", "Deal Interest Inbox"], ["tool_staff", "Staff Manager"], ["tool_multishop", "Multi-shop Switcher"], ["tool_csv", "CSV Import"], ["tool_marketplace", "Marketplace / Bid panel"] ] },
