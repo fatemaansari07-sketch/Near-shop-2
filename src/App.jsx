@@ -870,12 +870,12 @@ function AppInner() {
             for (const r of rows) {
               const existing = shop.products.find(p => (r.barcode && p.barcode === r.barcode) || p.name.trim().toLowerCase() === String(r.name).trim().toLowerCase());
               const packSize = r.unit === "pack" ? Math.max(1, Number(r.packSize || 10)) : null;
-              const baseStock = r.unit === "pack" ? Number(r.stock) * packSize : Number(r.stock);
+              const baseStock = r.stock == null ? null : (r.unit === "pack" ? Number(r.stock) * packSize : Number(r.stock));
               if (existing) {
-                const { error } = await supabase.from("products").update({ name:r.name, price:Number(r.price), unit:r.unit || "piece", stock:baseStock, pack_size:packSize, expiry_date:r.expiryDate || null, barcode:r.barcode || existing.barcode || null, category_data:r.categoryData || {}, import_source:"pc_import", baseline_price:Number(r.price), imported_at:new Date().toISOString() }).eq("id", existing.id);
+                const { error } = await supabase.from("products").update({ name:r.name, ...(r.price != null ? { price:Number(r.price), baseline_price:Number(r.price) } : {}), unit:r.unit || "piece", ...(baseStock != null ? { stock:baseStock } : {}), pack_size:packSize, expiry_date:r.expiryDate || null, barcode:r.barcode || existing.barcode || null, category_data:r.categoryData || {}, import_source:"pc_import", imported_at:new Date().toISOString() }).eq("id", existing.id);
                 if (!error) updated++;
               } else {
-                const { data, error } = await supabase.from("products").insert({ shop_id:shopId, name:r.name, price:Number(r.price), unit:r.unit || "piece", stock:baseStock, pack_size:packSize, history:[], image_url:null, expiry_date:r.expiryDate || null, barcode:r.barcode || null, category_data:r.categoryData || {}, import_source:"pc_import", baseline_price:Number(r.price), imported_at:new Date().toISOString() }).select().single();
+                const { data, error } = await supabase.from("products").insert({ shop_id:shopId, name:r.name, price:Number(r.price || 0), unit:r.unit || "piece", stock:Number(baseStock || 0), visibility_mode:"hidden", pack_size:packSize, history:[], image_url:null, expiry_date:r.expiryDate || null, barcode:r.barcode || null, category_data:r.categoryData || {}, import_source:"pc_import", baseline_price:r.price != null ? Number(r.price) : null, imported_at:new Date().toISOString() }).select().single();
                 if (!error && data) { setShops(prev=>prev.map(s=>s.id===shopId?{...s,products:[...s.products,productFromRow(data)]}:s)); added++; }
               }
             }
