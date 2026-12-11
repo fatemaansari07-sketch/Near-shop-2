@@ -12,6 +12,7 @@ import ShopMenuSheet from "./ShopMenuSheet";
 import PendingDetailsScreen from "./PendingDetailsScreen";
 import ShopProfileEditor from "./ShopProfileEditor";
 import StaffManager from "../owner/StaffManager";
+import PcImportDrafts from "../shops/PcImportDrafts";
 import DemandAlertPanel from "../insights/DemandAlertPanel";
 import { usePlatformFeatures } from "../../lib/platform";
 import ProductAddForm from "./ProductAddForm";
@@ -135,7 +136,7 @@ export function MyShopDashboard({ shops, onBack, onUpdateProduct, onDeleteProduc
     <div className="px-5 mt-4 space-y-4">
       {panel === "localmenu" && <LocalBusinessManager shop={shop} onAddProduct={onAddProduct} onUpdateProduct={onUpdateProduct} />}{panel === "producttools" && <LocalBusinessManager shop={shop} onAddProduct={onAddProduct} onUpdateProduct={onUpdateProduct} showLocalExtras={false} />}
       {panel === "add" && <ProductAddForm shops={[shop]} onAddProduct={onAddProduct} />}
-      {panel === "import" && <CsvImportPanel shops={[shop]} onImportProducts={onImportProducts} />}
+      {panel === "import" && <><CsvImportPanel shops={[shop]} onImportProducts={onImportProducts} /><PcImportDrafts full shop={shop} onUpdateProduct={onUpdateProduct} onSetProductVisibility={onSetProductVisibility} /></>}
       {panel === "delivery" && <div className="bg-white rounded-2xl p-4 border border-gray-100">
         <div className="font-extrabold text-base text-gray-900">🏠 Home Delivery Settings</div>
         <p className="text-xs text-gray-500 mt-1">Home delivery dena ya nahi, iska faisla sirf aapka hai. OFF rakhne par customers ko delivery available nahi dikhegi.</p>
@@ -202,6 +203,7 @@ export function MyShopDashboard({ shops, onBack, onUpdateProduct, onDeleteProduc
         <div className="flex gap-2 flex-shrink-0">{can("reports") && <button onClick={()=>onOpenReport(shop.id)} className="bg-violet-100 text-violet-700 text-xs font-semibold px-3 py-2.5 rounded-lg min-h-[44px]"><BarChart3 size={13}/> Report</button>}{can("sell") && <button onClick={()=>onOpenSell(shop.id)} className="bg-emerald-600 text-white text-xs font-semibold px-4 py-2.5 rounded-lg min-h-[44px]"><ShoppingCart size={13}/> Sell</button>}</div>
       </div>
       {isOwner && <BidAlertCard shops={[shop]} bids={bids} onGo={() => setPanel("market")} />}
+      {can("inventory") && isOn("tool_import") && <PcImportDrafts shop={shop} onOpen={() => setPanel("import")} />}
       {can("inventory") && <PendingDetailsCard shops={[shop]} onOpenAll={() => setPanel("pending")} onEdit={(p) => startEdit(p)} />}
       {isLocalBusiness && can("inventory") && <button type="button" onClick={() => setPanel("localmenu")} className="w-full bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-left flex items-center justify-between gap-3"><span><span className="block text-sm font-extrabold text-emerald-900">🍽️ Manage Menu / Quick Add</span><span className="block text-xs text-emerald-700 mt-1">Items, Half/Full Plate prices aur availability yahin manage karein</span></span><span className="shrink-0 bg-emerald-600 text-white rounded-xl px-3 py-2 text-xs font-bold">Open</span></button>}
       {can("khata") && <KhataSummaryCard shops={[shop]} onOpen={onOpenKhata} />}
