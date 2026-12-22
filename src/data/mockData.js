@@ -293,7 +293,7 @@ export const reviewFromRow = (row) => ({ id: row.id, user: row.user_name, rating
 export const bidFromRow = (row, offers, shopsById) => ({
   id: row.id, customer: row.customer_name, customerId: row.customer_id, customerPhone: row.customer_phone,
   item: row.item, category: row.category, budget: Number(row.budget),
-  area: row.area, status: (row.status === 'open' && Date.now() - new Date(row.created_at).getTime() > 3600000) ? 'expired' : row.status, acceptedShopId: row.accepted_shop_id, createdAt: new Date(row.created_at).getTime(),
+  area: row.area, city: row.city || null, status: (row.status === 'open' && Date.now() - new Date(row.created_at).getTime() > 3600000) ? 'expired' : row.status, acceptedShopId: row.accepted_shop_id, createdAt: new Date(row.created_at).getTime(),
   offers: (offers || []).filter((o) => o.bid_id === row.id).map((o) => ({
     id: o.id, shopId: o.shop_id, shopName: shopsById[o.shop_id]?.name || "Shop", shopPhone: shopsById[o.shop_id]?.phone,
     shopArea: shopsById[o.shop_id]?.area, price: Number(o.price), message: o.message, createdAt: o.created_at ? new Date(o.created_at).getTime() : null,
