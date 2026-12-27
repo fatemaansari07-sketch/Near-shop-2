@@ -273,6 +273,7 @@ export const shopFromRow = (row, products, reviews) => ({
   deliveryAreas: row.delivery_areas || "",
   membership: row.membership || {},
   shopType: row.shop_type || "retail",
+  businessType: row.business_type || "",
   wholesaleMarketIntelligence: row.wholesale_market_intelligence || {},
   products: (products || []).filter((p) => p.shop_id === row.id).map(productFromRow),
   reviews: (reviews || []).filter((r) => r.shop_id === row.id).map(reviewFromRow),
