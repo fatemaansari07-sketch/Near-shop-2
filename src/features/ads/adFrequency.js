@@ -2,8 +2,8 @@ import { supabase } from "../../supabaseClient";
 
 export const DEFAULT_AD_FREQUENCY = {
   enabled: true,
-  min_interval_minutes: 30,
-  daily_max: 8,
+  min_interval_minutes: 10,
+  daily_max: 30,
   placements: Object.fromEntries([
     "home", "banner", "feed", "deals", "popup", "search_inline",
     "product", "out_of_stock", "price_compare", "order_done", "search"
@@ -36,10 +36,20 @@ export async function loadAdFrequency(force = false) {
 }
 
 // Server is the source of truth for signed-in users. No client-supplied count is trusted.
+// A view the server already approved is remembered for this session, so going Home -> Deals -> Home
+// does not hide the ad again (the server would call it a duplicate view).
+const approvedViews = new Map();
 export async function authorizeAdEvent(ad, event, placement) {
   if (!ad?.id || !["view", "click"].includes(event)) return false;
   const source = ["advertiser", "admin_campaign", "network"].includes(ad._source) ? ad._source : "app";
   const slot = placement || ad.delivery_placement || "feed";
+  const vkey = `${source}|${ad.id}|${slot}`;
+  if (event === "view" && Date.now() - (approvedViews.get(vkey) || 0) < 25 * 60 * 1000) return true;
+  const ok = await authorizeFresh(ad, event, slot, source);
+  if (ok && event === "view") approvedViews.set(vkey, Date.now());
+  return ok;
+}
+async function authorizeFresh(ad, event, slot, source) {
   try {
     const { data: authData } = await supabase.auth.getSession();
     if (!authData?.session?.user) return false;
