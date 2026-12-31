@@ -207,15 +207,15 @@ export function DiscoverTab({ shops, user, onOpenShop, onAddShop, onOpenMyShop, 
         <div className="text-3xl font-extrabold mt-3">ShopNear</div>
         <div className="text-white/80 text-sm">Find best prices nearby</div>
         <div className="flex items-center gap-2 mt-4">
-          <div className="flex-1 flex items-center bg-white rounded-xl px-3 py-3">
-            <Search size={16} className="text-gray-400" />
+          <div className="flex-1 min-w-0 flex items-center bg-white rounded-xl px-3 py-3">
+            <Search size={16} className="text-gray-400 shrink-0" />
             <input
               value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder="Product, dukan ka naam ya @username..." className="flex-1 outline-none px-2 text-sm text-gray-700"
+              placeholder="Product, dukan ka naam ya @username..." className="flex-1 min-w-0 w-full outline-none px-2 text-sm text-gray-700"
             />
           </div>
           <VoiceInput onText={(text) => { const parsed = parseSearchVoice(text); if (parsed.compare && parsed.query) onPriceCheck(parsed.query, ""); else setQuery(parsed.query || text); }} />
-          {isOn("barcode_scan") && <button onClick={() => setShowScan(true)} className="bg-indigo-700 w-11 h-11 rounded-xl flex items-center justify-center">
+          {isOn("barcode_scan") && <button onClick={() => setShowScan(true)} className="bg-indigo-700 w-11 h-11 shrink-0 rounded-xl flex items-center justify-center">
             <ScanLine size={20} />
           </button>}
         </div>
