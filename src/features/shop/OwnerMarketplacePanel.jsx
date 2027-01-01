@@ -4,6 +4,7 @@ import { waLink } from "../khata/khataApi";
 import React, { useMemo, useState } from 'react';
 import { CATEGORIES, formatINR, timeAgo } from '../../data/mockData';
 import { distanceKm } from '../../data/mockData';
+import { sameCity } from '../needIt/needItUtils';
 import { isPromotionActive } from '../promotions/promotionService';
 import PromotionPanel from '../promotions/PromotionPanel';
 import { Gavel, Bell, Flame, ChevronRight, Send, Check } from '../../shared/icons';
@@ -24,10 +25,9 @@ function OwnerMarketplacePanelInner({
   const [respondedNeed,setRespondedNeed] = useState({});
   const ownedCategories = useMemo(()=>[...new Set(shops.map(s=>s.category).filter(Boolean))],[shops]);
   const filters = ['All', ...ownedCategories.filter(c=>c!=='All'), ...CATEGORIES.filter(c=>!ownedCategories.includes(c))];
-  const ownerCanCategory = category => shops.some(s=>s.category===category);
-  const myShopFor = category => shops.find(s=>s.category===category) || shops[0];
-  const activeNeeds = needRequests.filter(r=>r.status==='open' && (needFilter==='All'||r.category===needFilter) && (!r.expires_at || new Date(r.expires_at).getTime()>Date.now()) && (r.customer_id));
-  const activeBids = ownerBidAlerts(bids, shops, []).all.filter(b=>bidFilter==='All'||b.category===bidFilter);
+  const myShopFor = (category, city) => shops.find(s=>s.category===category && sameCity(s.city, city)) || null;
+  const activeNeeds = needRequests.filter(r=>r.status==='open' && (needFilter==='All'||r.category===needFilter) && (!r.expires_at || new Date(r.expires_at).getTime()>Date.now()) && (r.customer_id) && !!myShopFor(r.category, r.city));
+  const activeBids = ownerBidAlerts(bids, shops, []).all.filter(b=>(bidFilter==='All'||b.category===bidFilter) && !!myShopFor(b.category, b.city));
 
   const ownerSeen = useOwnerSeen();
   const alerts = ownerBidAlerts(bids, shops, ownerSeen);
@@ -61,7 +61,7 @@ function OwnerMarketplacePanelInner({
       <div className="flex items-center justify-between mb-2"><div><div className="font-extrabold text-sm">📸 Need It Requests</div><div className="text-[10px] text-gray-400">Default tumhari category. All sirf dekhne ke liye.</div></div><span className="text-[10px] bg-violet-50 text-violet-700 px-2 py-1 rounded-full font-bold">FREE</span></div>
       <div className="flex gap-2 overflow-x-auto pb-2">{filters.map(c=><button key={c} onClick={()=>setNeedFilter(c)} className={`px-3 py-1.5 rounded-full text-[10px] font-bold whitespace-nowrap ${needFilter===c?'bg-violet-600 text-white':'bg-gray-50 border text-gray-600'}`}>{c==='All'?'All Categories':needLabel(c)}</button>)}</div>
       {activeNeeds.length===0 ? <div className="bg-gray-50 rounded-xl p-5 text-center text-xs text-gray-500">📭 Is filter me abhi koi active request nahi.</div> : activeNeeds.map(r=>{
-        const shop=ownerCanCategory(r.category)?myShopFor(r.category):null;
+        const shop=myShopFor(r.category, r.city);
         return <div key={r.id} className="border rounded-2xl p-3 mb-2">
           <div className="flex justify-between"><span className="text-[9px] bg-violet-50 text-violet-700 px-2 py-1 rounded-full font-bold">{needLabel(r.category)}</span><span className="text-[9px] text-orange-600 font-bold">{minsLeft(r.expires_at)} min</span></div>
           {r.image_url&&<img src={r.image_url} className="w-full h-36 object-cover rounded-xl mt-2"/>}
@@ -76,8 +76,8 @@ function OwnerMarketplacePanelInner({
       <div className="flex gap-2 overflow-x-auto pb-2">{filters.map(c=><button key={c} onClick={()=>setBidFilter(c)} className={`px-3 py-1.5 rounded-full text-[10px] font-bold whitespace-nowrap ${bidFilter===c?'bg-indigo-600 text-white':'bg-gray-50 border text-gray-600'}`}>{c==='All'?'All Categories':needLabel(c)}</button>)}</div>
       {acceptedBids.length > 0 && <div className="mb-3"><div className="text-xs font-extrabold text-emerald-700 mb-1.5">🎉 Customer ne aapka offer chuna</div>{acceptedBids.map(b => { const mine = b.offers.find(o => shops.some(s => s.id === o.shopId)); return <div key={b.id} className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-2"><div className="font-bold text-sm">{b.item} — {mine ? formatINR(mine.price) : ''}</div><div className="text-[11px] text-gray-500">Customer: {b.customer} · {b.area}</div>{b.customerPhone ? <div className="flex gap-2 mt-2"><a href={`tel:${b.customerPhone}`} className="flex-1 text-center bg-white border rounded-lg py-2 text-xs font-bold">📞 Call</a><a href={waLink(b.customerPhone, `Namaste ${b.customer} ji, NearShop pe aapne mera offer chuna: ${b.item}. Aap kab aa rahe hain?`)} target="_blank" rel="noreferrer" className="flex-1 text-center bg-emerald-600 text-white rounded-lg py-2 text-xs font-bold">📲 WhatsApp</a></div> : <div className="text-[10px] text-gray-400 mt-1">Customer ka number available nahi.</div>}</div>; })}</div>}
       {activeBids.length===0 ? <div className="bg-gray-50 rounded-xl p-5 text-center text-xs text-gray-500">📭 Is filter me abhi koi open bid nahi.</div> : activeBids.map(b=>{
-        const canOffer=ownerCanCategory(b.category);
-        const shop=canOffer?myShopFor(b.category):null;
+        const shop=myShopFor(b.category, b.city);
+        const canOffer=!!shop;
         return <div key={b.id} className="border rounded-2xl p-3 mb-2">
           <div className="flex justify-between gap-2"><div><span className="text-[9px] bg-indigo-50 text-indigo-700 px-2 py-1 rounded-full font-bold">{needLabel(b.category)}</span><div className="font-bold text-sm mt-2">{b.item}</div><div className="text-[10px] text-gray-400">Budget {formatINR(b.budget)} · {b.area} · {timeAgo(b.createdAt)}</div></div><Gavel size={18} className="text-indigo-500"/></div>
           {canOffer && b.offers.find(o => shops.some(s => s.id === o.shopId)) ? <div className="mt-3 bg-emerald-50 text-emerald-700 rounded-xl p-2.5 text-xs font-bold">✅ Aapka offer {formatINR(b.offers.find(o => shops.some(s => s.id === o.shopId)).price)} bhej diya — customer ke jawab ka intezar</div> : canOffer ? <div className="mt-3 flex gap-2"><input value={offerInputs[b.id]||''} onChange={e=>setOfferInputs(x=>({...x,[b.id]:e.target.value.replace(/\D/g,'')}))} placeholder="Aapka offer ₹" className="flex-1 border rounded-xl px-3 py-2 text-xs"/><button onClick={()=>submitOffer(b,shop)} className="bg-indigo-600 text-white rounded-xl px-3 text-xs font-bold"><Send size={12} className="inline"/> Offer</button></div> : <div className="text-[10px] text-gray-400 mt-2">Sirf viewing — is category me tumhari shop nahi hai.</div>}
