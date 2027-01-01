@@ -1,4 +1,4 @@
-import { pickCity } from "./features/needIt/needItUtils";
+import { pickCity, sameCity } from "./features/needIt/needItUtils";
 import { notifyAlert } from "./lib/alerts";
 import React, { useState, useEffect, useMemo, useRef, lazy } from "react";
 import { Search, Flame, Megaphone, Gavel, User, Camera, ShieldCheck, Wrench } from "./shared/icons";
@@ -621,11 +621,13 @@ function AppInner() {
               city = pickCity(geo?.address, city);
             } catch {}
             const { data, error } = await supabase.from("need_requests").insert({ customer_id:user.id, category, title, details, image_url:imageUrl, area:location, city, lat:userCoords.lat, lng:userCoords.lng, status:"open", expires_at:expiresAt }).select().single();
-            if(error){ alert("Need It save nahi hua: "+error.message); return; }
+            if(error){ throw new Error("Need It save nahi hua: "+error.message); }
             setNeedRequests(prev=>[data,...prev]);
             notifyAlert("need", data.id);
           }}
           onRespond={async (requestId,shopId,product) => {
+            const reqRow = needRequests.find(r => r.id === requestId); const respShop = shops.find(s => s.id === shopId);
+            if (!reqRow || !respShop || reqRow.category !== respShop.category || !sameCity(respShop.city, reqRow.city)) { alert("Ye request tumhari shop ki category ya city se match nahi karti."); return false; }
             const row = { request_id:requestId, shop_id:shopId, message:"Mere paas hai — shop par available hai." };
             if (product) Object.assign(row, { product_id:String(product.id), product_name:product.name, product_price:Number(product.price)||null, product_image:product.imageUrl||null, message:`Mere paas hai: ${product.name}${product.price?` — ₹${product.price}`:""}` });
             const { data, error } = await supabase.from("need_responses").insert(row).select().single();
@@ -633,8 +635,8 @@ function AppInner() {
             await refreshNeedRequests();
             return true;
           }}
-          onCloseRequest={async id => { await supabase.from("need_requests").update({status:"closed",closed_at:new Date().toISOString()}).eq("id",id).eq("customer_id",user.id); setNeedRequests(p=>p.map(r=>r.id===id?{...r,status:"closed"}:r)); }}
-          onComing={async (requestId,responseId) => { await supabase.from("need_requests").update({status:"coming"}).eq("id",requestId).eq("customer_id",user.id); await supabase.from("need_responses").update({status:"coming"}).eq("id",responseId); setNeedRequests(p=>p.map(r=>r.id===requestId?{...r,status:"coming"}:r)); alert("Shop ko bata diya: aap lene aa rahe ho. Agar saman mil gaya ho to Already Bought dabakar request close kar dena."); }}
+          onCloseRequest={async id => { const r = await supabase.from("need_requests").update({status:"closed",closed_at:new Date().toISOString()}).eq("id",id).eq("customer_id",user.id).select("id"); if (r.error || !r.data?.length) { alert("Request band nahi hui" + (r.error ? ": " + r.error.message : ". Dobara try karo.")); return; } setNeedRequests(p=>p.map(x=>x.id===id?{...x,status:"closed"}:x)); }}
+          onComing={async (requestId,responseId) => { const r1 = await supabase.from("need_requests").update({status:"coming"}).eq("id",requestId).eq("customer_id",user.id).select("id"); if (r1.error || !r1.data?.length) { alert("Shop ko khabar nahi gayi" + (r1.error ? ": " + r1.error.message : ". Dobara try karo.")); return; } const r2 = await supabase.from("need_responses").update({status:"coming"}).eq("id",responseId).select("id"); setNeedRequests(p=>p.map(x=>x.id===requestId?{...x,status:"coming"}:x)); if (r2.error || !r2.data?.length) { alert("Request update ho gayi par shop ko pakka khabar nahi gayi. Shop ko call kar lena."); return; } alert("Shop ko bata diya: aap lene aa rahe ho. Agar saman mil gaya ho to Already Bought dabakar request close kar dena."); }}
         />
       )}
 
@@ -747,6 +749,7 @@ function AppInner() {
             const bid = bids.find((b) => b.id === bidId);
             const shop = shops.find((s) => s.id === shopId);
             if (!bid || !shop || shop.category !== bid.category) { alert("Is bid ki category tumhari shop se match nahi karti."); return; }
+            if (!sameCity(shop.city, bid.city)) { alert("Ye bid dusre sheher ki hai. Sirf same city ki shop offer bhej sakti hai."); return; }
             const { error } = await supabase.from("bid_offers").insert({ bid_id: bidId, shop_id: shopId, price, message: "Available now" });
             if (error && error.code !== "23505") { alert("Bid offer save nahi hua: " + error.message); return; }
             setBids((prev) => prev.map((b) => b.id === bidId ? { ...b, offers: [...(b.offers || []), { shopId, shopName: shop.name, price, message: "Available now" }] } : b));
@@ -870,6 +873,8 @@ function AppInner() {
           bids={bids}
           onOpenAd={() => setShowAd(true)}
           onNeedRespond={async (requestId, shopId) => {
+            const reqRow = needRequests.find(r => r.id === requestId); const respShop = shops.find(s => s.id === shopId);
+            if (!reqRow || !respShop || reqRow.category !== respShop.category || !sameCity(respShop.city, reqRow.city)) { alert("Ye request tumhari shop ki category ya city se match nahi karti."); return false; }
             const { error } = await supabase.from("need_responses").insert({ request_id: requestId, shop_id: shopId, message: "Mere paas hai — shop par available hai." });
             if (error && error.code !== "23505") { alert("Need It response nahi gaya: " + error.message); return false; }
             await refreshNeedRequests();
@@ -879,6 +884,7 @@ function AppInner() {
             const bid = bids.find(b => b.id === bidId);
             const shop = shops.find(s => s.id === shopId);
             if (!bid || !shop || shop.category !== bid.category) { alert("Is bid ki category tumhari shop se match nahi karti."); return; }
+            if (!sameCity(shop.city, bid.city)) { alert("Ye bid dusre sheher ki hai. Sirf same city ki shop offer bhej sakti hai."); return; }
             const { error } = await supabase.from("bid_offers").insert({ bid_id: bidId, shop_id: shopId, price, message: "Available now" });
             if (error && error.code !== "23505") { alert("Bid offer save nahi hua: " + error.message); return; }
             setBids(prev => prev.map(b => b.id === bidId ? { ...b, offers: [...(b.offers || []), { shopId, shopName: shop.name, price, message: "Available now" }] } : b));
