@@ -35,7 +35,7 @@ export function NeedItScreen({ user, shops = [], requests = [], city = "", onCre
   const responseFor = (request) => myResp.filter((x) => x.request_id === request.id);
   const ownerReq = useMemo(() => requests.filter((r) => {
     if (!(["open", "coming"].includes(r.status))) return false;
-    return myShops.some((shop) => shop.category === r.category && sameCity(shop.city, r.city || city) && (r.category !== "Local Business" || lbTextMatches(`${r.title} ${r.details || ""}`, shop)));
+    return myShops.some((shop) => shop.category === r.category && sameCity(shop.city, r.city) && (r.category !== "Local Business" || lbTextMatches(`${r.title} ${r.details || ""}`, shop)));
   }).sort((a, b) => (a.status === "coming" ? -1 : 0) - (b.status === "coming" ? -1 : 0)), [requests, myShops, user?.id, city]);
   const comingCount = ownerReq.filter((r) => r.status === "coming").length;
   const newOwnerCount = ownerReq.filter((r) => !myResp.some((x) => x.request_id === r.id && myShopIds.split(",").includes(x.shop_id))).length;
@@ -139,7 +139,7 @@ export function NeedItScreen({ user, shops = [], requests = [], city = "", onCre
 }
 
 function OwnerNeedCard({ request, myShops, responses = [], onRespond }) {
-  const eligible = myShops.filter((shop) => shop.category === request.category && (request.category !== "Local Business" || lbTextMatches(`${request.title} ${request.details || ""}`, shop)));
+  const eligible = myShops.filter((shop) => shop.category === request.category && sameCity(shop.city, request.city) && (request.category !== "Local Business" || lbTextMatches(`${request.title} ${request.details || ""}`, shop)));
   const [shopId, setShopId] = useState(eligible[0]?.id || "");
   const [responding, setResponding] = useState(false);
   const [pid, setPid] = useState("");

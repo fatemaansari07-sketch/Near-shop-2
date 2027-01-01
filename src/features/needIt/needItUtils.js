@@ -22,4 +22,4 @@ export const lbTextMatches = (text, shop) => {
     .filter(Boolean).join(" ").split(/\s+/).map(norm).filter(Boolean);
   return words.some((word) => haystack.some((candidate) => candidate === word || (word.length >= 3 && candidate.length >= 3 && distanceOne(word, candidate) <= 1) || (word.length >= 4 && candidate.includes(word))));
 };
-export const needRequestMatchesShop = (request, shop, cityFallback = "") => request?.category === shop?.category && sameCity(shop?.city, request?.city || cityFallback) && (request.category !== "Local Business" || lbTextMatches(`${request.title || ""} ${request.details || ""}`, shop));
+export const needRequestMatchesShop = (request, shop, cityFallback = "") => request?.category === shop?.category && sameCity(shop?.city, request?.city) && (request.category !== "Local Business" || lbTextMatches(`${request.title || ""} ${request.details || ""}`, shop));
