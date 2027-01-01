@@ -448,14 +448,16 @@ function AppInner() {
             const newPrice = product && discount > 0 ? +(Number(product.price) * (1 - Number(discount) / 100)).toFixed(2) : null;
             const promotion = makePromotion({ type, amount, hours, startsAt: startsAt || null, endsAt: endsAt || null, targetScope: targetScope || "city", audience: audience || "everyone", radiusKm: Number(radiusKm) || null, badge: option?.badge, discount: Number(discount) || 0, message, coupon, productId, productName: product?.name, originalPrice: product?.price, newPrice });
             if (option?.scope === "product") {
-              const { error } = await supabase.from("products").update({ promotion }).eq("id", productId);
+              const { data: pUp, error } = await supabase.from("products").update({ promotion }).eq("id", productId).select("id");
               if (error) return alert("Promotion save nahi hua: " + error.message);
+              if (!pUp?.length) return alert("Promotion save nahi hua: permission nahi mili (0 row update). Owner account se try karo.");
               setShops(prev => prev.map(s => s.id !== shopId ? s : { ...s, products: s.products.map(p => p.id === productId ? { ...p, promotion } : p) }));
               if (type === "discount" || type === "flash") notifyAlert("deal", productId);
               if (type === "flash") { const flashDeal = { hours, expiresAt: new Date(promotion.expiresAt).getTime(), productName: product.name, originalPrice: product.price, discountPercent: Number(discount), newPrice, bulkOffer: null }; await supabase.from("shops").update({ flash_deal: flashDeal }).eq("id", shopId); setShops(prev => prev.map(s => s.id === shopId ? { ...s, flashDeal } : s)); }
             } else {
-              const { error } = await supabase.from("shops").update({ promotion }).eq("id", shopId);
+              const { data: sUp, error } = await supabase.from("shops").update({ promotion }).eq("id", shopId).select("id");
               if (error) return alert("Promotion save nahi hua: " + error.message);
+              if (!sUp?.length) return alert("Promotion save nahi hua: permission nahi mili (0 row update). Owner account se try karo.");
               setShops(prev => prev.map(s => s.id === shopId ? { ...s, promotion } : s));
             }
             await supabase.from("promotion_events").insert({ shop_id: String(shopId), product_id: productId ? String(productId) : null, promotion_type: String(type), amount, duration_hours: Math.max(1, Math.ceil((new Date(promotion.expiresAt || Date.now() + 86400000).getTime() - Date.now()) / 3600000)), status: "mock_paid", starts_at: new Date().toISOString(), ends_at: promotion.expiresAt || new Date(Date.now() + 86400000).toISOString() });
@@ -614,12 +616,15 @@ function AppInner() {
             // BUG FIX: city used to be hardcoded to "Surat" for every request, no matter
             // where the customer's GPS coords actually were. Reverse-geocode the real
             // coordinates instead, falling back to Surat only if that lookup fails.
-            let city = "Surat";
+            let city = "";
+            if (userCoords?.lat == null) throw new Error("Location nahi mili. GPS on karke dobara try karo.");
             try {
               const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&addressdetails=1&lat=${userCoords.lat}&lon=${userCoords.lng}`);
               const geo = await geoRes.json();
               city = pickCity(geo?.address, city);
             } catch {}
+            if (!city) { const nearS = shops.filter((x) => x.city && x.lat != null).map((x) => ({ x, d: distanceKm(userCoords.lat, userCoords.lng, x.lat, x.lng) })).sort((a, b) => a.d - b.d)[0]; if (nearS && nearS.d <= 25) city = nearS.x.city; }
+            if (!city) throw new Error("Aapki city pata nahi chali. Internet/GPS check karke dobara try karo.");
             const { data, error } = await supabase.from("need_requests").insert({ customer_id:user.id, category, title, details, image_url:imageUrl, area:location, city, lat:userCoords.lat, lng:userCoords.lng, status:"open", expires_at:expiresAt }).select().single();
             if(error){ throw new Error("Need It save nahi hua: "+error.message); }
             setNeedRequests(prev=>[data,...prev]);
@@ -782,7 +787,8 @@ function AppInner() {
                 }
               }
             } catch {}
-            if (!bidCity) bidCity = shops.find((x) => x.owner_id === user.id)?.city || "Surat";
+            if (!bidCity) bidCity = shops.find((x) => x.owner_id === user.id)?.city || "";
+            if (!bidCity) { alert("Aapki city pata nahi chali. GPS/Internet check karke dobara try karo."); return; }
             const { data, error } = await supabase.from("bids").insert({ customer_id: user.id, customer_name: user.name, customer_phone: user.phone || null, item, category: bidCategory, budget, area: bidArea, city: bidCity }).select().single();
             if (error) { alert("Request post nahi hui: " + error.message); return; }
             if (data) notifyAlert("bid", data.id);
