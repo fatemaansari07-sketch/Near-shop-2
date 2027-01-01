@@ -1,3 +1,4 @@
+import { sameCity } from '../needIt/needItUtils';
 import React, { useEffect, useMemo, useState } from 'react';
 import { queryMatchesProduct, VariantChips } from "../localBusiness/lbVariants";
 import AdSlot from "../ads/AdSlot";
@@ -27,7 +28,7 @@ export default function DealsScreen({ shops, user, userCoords, onBack, onOpenSho
   const newCount=feed.filter(i=>!dealSeen.includes(i.id)).length;
   const nearestShop = useMemo(()=>[...shops].filter(s=>!s.isBlocked).map(s=>({...s,d:distanceKm(userCoords?.lat,userCoords?.lng,s.lat,s.lng)})).sort((a,b)=>(a.d??999)-(b.d??999))[0],[shops,userCoords]);
   const city = nearestShop?.city || 'Surat';
-  const cityShops=useMemo(()=>shops.filter(s=>!s.isBlocked && (category==='All'||s.category===category)),[shops,category]);
+  const cityShops=useMemo(()=>shops.filter(s=>!s.isBlocked && (!s.city || sameCity(s.city,city)) && (category==='All'||s.category===category)),[shops,category,city]);
   const viewerShops=shops.filter(s=>s.owner_id===user?.id);
   const viewerCategoryKey=viewerShops.map(s=>s.category).sort().join("|");
   const targetMatch=useMemo(()=>makeScopeMatcher(shops,userCoords,user?.id),[shops,userCoords,user?.id]);
